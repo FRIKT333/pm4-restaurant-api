@@ -1,0 +1,85 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           Int     @id @default(autoincrement())
+  name         String  @db.VarChar(100)
+  email        String  @unique @db.VarChar(254)
+  passwordHash String
+  role         Role    @default(user)
+  orders       Order[]
+}
+
+model Category {
+  id     Int    @id @default(autoincrement())
+  name   String @unique @db.VarChar(100)
+  dishes Dish[]
+}
+
+model Dish {
+  id          Int         @id @default(autoincrement())
+  categoryId  Int
+  name        String      @db.VarChar(120)
+  description String      @db.VarChar(1000)
+  price       Decimal     @db.Decimal(10, 2)
+  isAvailable Boolean     @default(true)
+  category    Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems  OrderItem[]
+
+  @@index([categoryId])
+}
+
+model RestaurantTable {
+  id     Int     @id @default(autoincrement())
+  number Int     @unique
+  seats  Int
+  orders Order[]
+}
+
+model Order {
+  id        Int             @id @default(autoincrement())
+  userId    Int
+  tableId   Int
+  status    OrderStatus     @default(NEW)
+  createdAt DateTime        @default(now())
+  user      User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  table     RestaurantTable @relation(fields: [tableId], references: [id], onDelete: Restrict)
+  items     OrderItem[]
+
+  @@index([userId])
+  @@index([tableId])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  dishId    Int
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish      Dish    @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, dishId])
+  @@index([dishId])
+}

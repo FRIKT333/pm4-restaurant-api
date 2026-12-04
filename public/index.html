@@ -9,19 +9,25 @@
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
-<body>
+<body id="top">
   <a class="skip-link" href="#menu">Перейти к меню</a>
   <header class="site-header">
     <div class="shell header-row">
-      <a class="brand" href="/" aria-label="Соль и огонь, главная"><span class="brand-mark" aria-hidden="true">✦</span> Соль <i>и</i> огонь</a>
+      <a class="brand" href="#top" aria-label="Соль и огонь, начало страницы">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Соль <i>и</i> огонь</span>
+      </a>
       <nav class="site-nav" aria-label="Навигация">
         <a href="#menu">Меню</a>
+        <a href="#how-to-order">Как заказать</a>
         <button id="orders-link" class="text-button" type="button" hidden>Мои заказы</button>
         <button id="admin-link" class="text-button" type="button" hidden>Управление</button>
       </nav>
       <div class="header-actions">
         <button id="account-link" class="text-button account-link" type="button">Войти</button>
-        <button id="cart-link" class="button button-outline cart-link" type="button">Корзина <span id="cart-count" class="cart-count">0</span></button>
+        <button id="cart-link" class="button button-primary cart-link" type="button" hidden>
+          Корзина <span id="cart-count" class="cart-count">0</span>
+        </button>
       </div>
     </div>
   </header>
@@ -54,7 +60,26 @@
     </section>
   </main>
 
-  <footer class="shell site-footer"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span> Соль <i>и</i> огонь</a><a href="#menu">К меню ↑</a></footer>
+  <footer class="site-footer" id="how-to-order">
+    <div class="shell footer-row">
+      <a class="brand footer-brand" href="#top" aria-label="Соль и огонь, начало страницы">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span>Соль <i>и</i> огонь</span>
+      </a>
+      <section class="footer-guide" aria-labelledby="footer-title">
+        <h2 id="footer-title">Как заказать к столику</h2>
+        <ol>
+          <li>Войдите или создайте аккаунт.</li>
+          <li>Добавьте блюда и выберите столик при оформлении.</li>
+          <li>Следите за статусом в разделе «Мои заказы».</li>
+        </ol>
+      </section>
+      <nav class="footer-actions" aria-label="Навигация в подвале">
+        <a class="button button-outline" href="#menu">Открыть меню <span aria-hidden="true">↗</span></a>
+        <a class="back-to-top" href="#top">Наверх <span aria-hidden="true">↑</span></a>
+      </nav>
+    </div>
+  </footer>
 
   <template id="dish-template">
     <article class="dish-card">
@@ -71,6 +96,7 @@
   <dialog id="auth-dialog" class="modal" aria-labelledby="auth-title">
     <div class="dialog-inner">
       <div class="dialog-head"><h2 id="auth-title">Вход</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <p id="auth-dish-hint" class="auth-dish-hint muted" hidden></p>
       <form id="auth-form" class="form">
         <label id="name-field" hidden>Имя<input id="auth-name" name="name" autocomplete="name" maxlength="100"></label>
         <label>Email<input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
@@ -102,7 +128,7 @@
         <p class="cart-total">Итого <strong id="cart-total">0 ₸</strong></p>
         <label id="table-field" hidden>Столик <select id="table-select" name="table" aria-label="Столик" required></select></label>
         <p id="order-message" class="form-message" aria-live="polite" hidden></p>
-        <button id="order-submit" class="button button-primary" type="submit">Войти для заказа</button>
+        <button id="order-submit" class="button button-primary" type="submit">Оформить заказ</button>
       </form>
     </div>
   </dialog>

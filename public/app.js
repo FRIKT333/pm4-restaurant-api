@@ -13,10 +13,7 @@ const transitions = {
 };
 let session = readStorage(accountKey);
 if (!session?.token || !session.user || !(session.expiresAt > Date.now())) session = null;
-const storedCart = readStorage(cartKey);
-const cart = new Map(Array.isArray(storedCart) ? storedCart.filter((entry) =>
-  Array.isArray(entry) && Number.isInteger(entry[0]) && entry[0] > 0 &&
-  Number.isInteger(entry[1]) && entry[1] > 0 && entry[1] <= 2_147_483_647) : []);
+let cart = readCart(session?.user.id, true);
 let categories = [];
 let dishes = new Map();
 let category = null;
@@ -24,7 +21,7 @@ let menuReady = false;
 let menuRequest = 0;
 let tables = [];
 let authMode = 'login';
-let resumeCart = false;
+let pendingDish = null;
 let placingOrder = false;
 let editedDish = null;
 let orderRequest = 0;
@@ -41,6 +38,22 @@ function saveStorage(key, value) {
   } catch {
     // Forms and the in-memory cart still work when browser storage is disabled.
   }
+}
+
+function readCart(userId, migrate = false) {
+  if (!userId) return new Map();
+  const key = `${cartKey}.${userId}`;
+  let entries = readStorage(key);
+  if (entries === null && migrate) {
+    entries = readStorage(cartKey);
+    if (Array.isArray(entries)) {
+      saveStorage(key, entries);
+      saveStorage(cartKey, null);
+    }
+  }
+  return new Map(Array.isArray(entries) ? entries.filter((entry) =>
+    Array.isArray(entry) && Number.isInteger(entry[0]) && entry[0] > 0 &&
+    Number.isInteger(entry[1]) && entry[1] > 0 && entry[1] <= 2_147_483_647) : []);
 }
 
 function el(tag, className = '', value) {
@@ -76,13 +89,17 @@ function updateAccount() {
   get('orders-link').textContent = session?.user.role === 'admin' ? 'Заказы' : 'Мои заказы';
   get('orders-link').hidden = !session;
   get('admin-link').hidden = session?.user.role !== 'admin';
+  get('cart-link').hidden = !session;
 }
 
 function setSession(value) {
   session = value;
+  cart = readCart(session?.user.id);
   tables = [];
   saveStorage(accountKey, value);
+  if (!session) get('cart-dialog').close();
   updateAccount();
+  updateCartCount();
 }
 
 async function api(path, options = {}) {
@@ -94,7 +111,6 @@ async function api(path, options = {}) {
       setSession(null);
       get('manage-dialog').close();
       get('edit-dialog').close();
-      if (get('cart-dialog').open) renderCart();
       if (path === '/dishes' && !options.method) return request(path);
       throw new Error('Сеанс закончился. Войдите снова.');
     }
@@ -125,7 +141,7 @@ function updateCartCount() {
 }
 
 function changeQuantity(id, delta) {
-  if (placingOrder) return false;
+  if (!session || placingOrder) return false;
   const quantity = (cart.get(id) ?? 0) + delta;
   if (quantity > 2_147_483_647 || (!cart.has(id) && cart.size === 100)) {
     notify('Достигнут предел позиций или порций в заказе.');
@@ -133,14 +149,16 @@ function changeQuantity(id, delta) {
   }
   if (quantity > 0) cart.set(id, quantity);
   else cart.delete(id);
-  saveStorage(cartKey, [...cart]);
+  saveStorage(`${cartKey}.${session.user.id}`, [...cart]);
   updateCartCount();
   if (get('cart-dialog').open) renderCart();
   return true;
 }
 
 function addDish(dish) {
-  if (dish.isAvailable && changeQuantity(dish.id, 1)) notify(`${dish.name} — в корзине`);
+  if (!dish.isAvailable) return;
+  if (!session) return openAuth(dish);
+  if (changeQuantity(dish.id, 1)) notify(`${dish.name} — в корзине`);
 }
 
 function renderFilters() {
@@ -220,8 +238,8 @@ async function openDish(id) {
     details.replaceChildren(photo, el('p', 'dish-category', dish.category?.name ?? ''),
       el('p', 'dish-description', dish.description), el('strong', 'dish-price', money(cents(dish.price))));
     if (dish.isAvailable) details.append(el('br'), action('Добавить в корзину', 'button button-primary', () => {
-      addDish(dish);
       dialog.close();
+      addDish(dish);
     }));
   } catch (error) {
     details.replaceChildren(el('p', 'form-message', error.message));
@@ -237,13 +255,18 @@ function setAuthMode(mode) {
   get('name-field').hidden = !register;
   get('auth-name').required = register;
   get('auth-password').autocomplete = register ? 'new-password' : 'current-password';
+  const hint = get('auth-dish-hint');
+  hint.hidden = !pendingDish;
+  hint.textContent = pendingDish
+    ? `${register ? 'Создайте аккаунт' : 'Войдите'}, чтобы добавить «${pendingDish.name}» в корзину.`
+    : '';
   message('auth-message');
 }
 
-function openAuth(fromCart = false) {
-  resumeCart = fromCart;
+function openAuth(dish = null) {
+  pendingDish = dish;
   get('auth-form').reset();
-  setAuthMode('login');
+  setAuthMode(dish ? 'register' : 'login');
   get('auth-dialog').showModal();
 }
 
@@ -255,16 +278,14 @@ async function submitAuth(event) {
   const values = new FormData(event.currentTarget);
   const credentials = { email: values.get('email').trim(), password: values.get('password') };
   const mode = authMode;
+  const requestedDish = pendingDish;
+  let registered = false;
   submit.disabled = toggle.disabled = true;
   message('auth-message');
   try {
     if (mode === 'register') {
       await request('/auth/register', { method: 'POST', body: { ...credentials, name: values.get('name').trim() } });
-      setAuthMode('login');
-      get('auth-password').value = '';
-      get('auth-password').focus();
-      message('auth-message', 'Аккаунт создан. Войдите с этим email.', 'success');
-      return;
+      registered = true;
     }
     const data = await request('/auth/login', { method: 'POST', body: credentials });
     setSession({ user: data.user, token: data.accessToken, expiresAt: Date.now() + data.expiresIn * 1000 });
@@ -272,9 +293,25 @@ async function submitAuth(event) {
     get('auth-form').reset();
     notify(`Вы вошли как ${data.user.name}`);
     await refreshMenu();
-    if (resumeCart) openCart();
+    pendingDish = null;
+    if (requestedDish) {
+      const dish = dishes.get(requestedDish.id);
+      if (dish?.isAvailable) {
+        addDish(dish);
+        await openCart();
+      } else {
+        notify('Выбранное блюдо больше недоступно.');
+      }
+    }
   } catch (error) {
-    message('auth-message', error.message);
+    if (registered) {
+      setAuthMode('login');
+      get('auth-password').value = '';
+      get('auth-password').focus();
+      message('auth-message', 'Аккаунт создан. Войдите с этим email.', 'success');
+    } else {
+      message('auth-message', error.message);
+    }
   } finally {
     submit.disabled = toggle.disabled = false;
   }
@@ -316,15 +353,14 @@ function renderCart() {
     new Option(`Столик №${table.number} · мест: ${table.seats}`, table.id)));
   if (tables.some((table) => String(table.id) === selected)) select.value = selected;
   const submit = get('order-submit');
-  submit.textContent = session ? 'Оформить заказ' : 'Войти для заказа';
-  submit.disabled = placingOrder || !cart.size || unavailable || (!!session && !tables.length);
+  submit.disabled = !session || placingOrder || !cart.size || unavailable || !tables.length;
 }
 
 async function openCart() {
+  if (!session) return;
   message('order-message');
   renderCart();
   get('cart-dialog').showModal();
-  if (!session) return;
   const token = session.token;
   try {
     const availableTables = await api('/tables');
@@ -333,18 +369,14 @@ async function openCart() {
     renderCart();
     if (!tables.length) message('order-message', 'Столики пока недоступны.');
   } catch (error) {
-    message('order-message', error.message);
+    if (get('cart-dialog').open) message('order-message', error.message);
+    else notify(error.message);
   }
 }
 
 async function submitOrder(event) {
   event.preventDefault();
-  if (placingOrder || !cart.size || get('order-submit').disabled) return;
-  if (!session) {
-    get('cart-dialog').close();
-    openAuth(true);
-    return;
-  }
+  if (!session || placingOrder || !cart.size || get('order-submit').disabled) return;
   const tableId = Number(get('table-select').value);
   if (!tableId) return;
   const items = [...cart].map(([dishId, quantity]) => ({ dishId, quantity }));
@@ -354,14 +386,15 @@ async function submitOrder(event) {
   try {
     const order = await api('/orders', { method: 'POST', body: { tableId, items } });
     cart.clear();
-    saveStorage(cartKey, []);
+    saveStorage(`${cartKey}.${session.user.id}`, []);
     updateCartCount();
     get('cart-dialog').close();
     notify(`Заказ №${order.id} оформлен`);
     openOrders(order.id);
   } catch (error) {
     if (error.code === 'DISH_NOT_AVAILABLE') await refreshMenu();
-    message('order-message', error.message);
+    if (get('cart-dialog').open) message('order-message', error.message);
+    else notify(error.message);
   } finally {
     placingOrder = false;
     renderCart();

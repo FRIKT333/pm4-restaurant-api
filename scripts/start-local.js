@@ -15,7 +15,8 @@ const appName = 'restaurant_api';
 const testName = 'restaurant_api_test';
 const postgresPort = 54328;
 const apiPort = 3000;
-const categoryUrl = `http://127.0.0.1:${apiPort}/api/categories`;
+const menuUrl = `http://127.0.0.1:${apiPort}/`;
+const categoryUrl = new URL('api/categories', menuUrl).href;
 
 async function getCredentials() {
   await mkdir(localDirectory, { recursive: true });
@@ -54,7 +55,7 @@ async function main() {
     const env = { ...process.env, ...credentials, PORT: String(apiPort), DATABASE_URL: await postgres.ensureDatabase(appName) };
     await runNode(env, [prismaCli, 'generate']);
     await runNode(env, [prismaCli, 'migrate', 'deploy']);
-    await runNode(env, ['prisma/seed.js']);
+    await runNode({ ...env, RESTAURANT_DEMO_MENU: verify ? '0' : '1' }, ['prisma/seed.js']);
 
     if (verify) {
       const testUrl = await postgres.ensureDatabase(testName);
@@ -73,8 +74,9 @@ async function main() {
       console.log(`HTTP ${response.status} ${categoryUrl}`);
       console.log(`Данные для входа администратора: ${credentialsPath}`);
       if (!verify) {
-        const browser = spawn('explorer.exe', [categoryUrl], { detached: true, stdio: 'ignore', windowsHide: true });
-        browser.on('error', () => console.log(`Открой вручную ${categoryUrl}`));
+        console.log(`Меню ресторана: ${menuUrl}`);
+        const browser = spawn('explorer.exe', [menuUrl], { detached: true, stdio: 'ignore', windowsHide: true });
+        browser.on('error', () => console.log(`Открой вручную ${menuUrl}`));
         browser.unref();
         console.log('Нажми Ctrl+C, чтобы остановить сервер.');
         await new Promise((done) => {

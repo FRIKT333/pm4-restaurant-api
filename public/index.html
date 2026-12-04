@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171514">
+  <meta name="description" content="Меню ресторана «Соль и огонь». Выберите блюда и оформите заказ на столик.">
+  <title>Соль и огонь — ресторан</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#menu">Перейти к меню</a>
+  <header class="site-header">
+    <div class="shell header-row">
+      <a class="brand" href="/" aria-label="Соль и огонь, главная"><span class="brand-mark" aria-hidden="true">✦</span> Соль <i>и</i> огонь</a>
+      <nav class="site-nav" aria-label="Навигация">
+        <a href="#menu">Меню</a>
+        <button id="orders-link" class="text-button" type="button" hidden>Мои заказы</button>
+        <button id="admin-link" class="text-button" type="button" hidden>Управление</button>
+      </nav>
+      <div class="header-actions">
+        <button id="account-link" class="text-button account-link" type="button">Войти</button>
+        <button id="cart-link" class="button button-outline cart-link" type="button">Корзина <span id="cart-count" class="cart-count">0</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span aria-hidden="true"></span> Кухня на открытом огне</p>
+          <h1 id="hero-title">Соль <em>и</em><br>огонь.</h1>
+          <p class="hero-intro">Блюда с гриля, десерты и напитки. Выберите, что хочется, и закажите прямо к своему столику.</p>
+          <a class="button button-primary hero-button" href="#menu">Смотреть меню <span aria-hidden="true">↘</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="menu" class="shell menu" aria-labelledby="menu-title">
+      <div class="menu-heading">
+        <div>
+          <p class="eyebrow">Заказ к столику</p>
+          <h2 id="menu-title">Меню ресторана</h2>
+        </div>
+      </div>
+      <div class="menu-tools">
+        <div id="category-filters" class="filters" aria-label="Категории меню"></div>
+        <label class="search"><input id="menu-search" type="search" placeholder="Найти блюдо" aria-label="Поиск по меню"></label>
+      </div>
+      <p id="menu-message" class="empty-state" role="status">Загружаем меню…</p>
+      <div id="dish-grid" class="dish-grid"></div>
+    </section>
+  </main>
+
+  <footer class="shell site-footer"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">✦</span> Соль <i>и</i> огонь</a><a href="#menu">К меню ↑</a></footer>
+
+  <template id="dish-template">
+    <article class="dish-card">
+      <div class="dish-image" aria-hidden="true"></div>
+      <div class="dish-content">
+        <p class="dish-category"></p>
+        <h3><button class="dish-name" type="button"></button></h3>
+        <p class="dish-description"></p>
+        <div class="dish-bottom"><strong class="dish-price"></strong><button class="icon-button add-dish" type="button">+</button></div>
+      </div>
+    </article>
+  </template>
+
+  <dialog id="auth-dialog" class="modal" aria-labelledby="auth-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="auth-title">Вход</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <form id="auth-form" class="form">
+        <label id="name-field" hidden>Имя<input id="auth-name" name="name" autocomplete="name" maxlength="100"></label>
+        <label>Email<input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Пароль<input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+        <p id="auth-message" class="form-message" aria-live="polite" hidden></p>
+        <button id="auth-submit" class="button button-primary" type="submit">Войти</button>
+        <button id="auth-switch" class="text-button underlined" type="button">Создать аккаунт</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="account-dialog" class="modal" aria-labelledby="account-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="account-title">Аккаунт</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <p id="account-email" class="muted"></p>
+      <button id="logout" class="button button-outline" type="button">Выйти</button>
+    </div>
+  </dialog>
+  <dialog id="dish-dialog" class="modal" aria-labelledby="dish-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="dish-title">Блюдо</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <div id="dish-details"></div>
+    </div>
+  </dialog>
+  <dialog id="cart-dialog" class="modal drawer" aria-labelledby="cart-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="cart-title">Корзина</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <div id="cart-items" class="cart-items"></div>
+      <form id="order-form" class="form">
+        <p class="cart-total">Итого <strong id="cart-total">0 ₸</strong></p>
+        <label id="table-field" hidden>Столик <select id="table-select" name="table" aria-label="Столик" required></select></label>
+        <p id="order-message" class="form-message" aria-live="polite" hidden></p>
+        <button id="order-submit" class="button button-primary" type="submit">Войти для заказа</button>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="orders-dialog" class="modal modal-wide" aria-labelledby="orders-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="orders-title">Мои заказы</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <div id="orders-list" class="order-list" aria-live="polite"></div>
+    </div>
+  </dialog>
+  <dialog id="manage-dialog" class="modal modal-wide" aria-labelledby="manage-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="manage-title">Управление рестораном</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <div class="manage-actions">
+        <button id="new-dish" class="button button-primary" type="button">Добавить блюдо <span aria-hidden="true">+</span></button>
+        <button id="all-orders" class="button button-outline" type="button">Все заказы</button>
+      </div>
+      <p id="manage-message" class="form-message" aria-live="polite" hidden></p>
+      <div id="manage-list" class="manage-list"></div>
+    </div>
+  </dialog>
+  <dialog id="edit-dialog" class="modal" aria-labelledby="edit-title">
+    <div class="dialog-inner">
+      <div class="dialog-head"><h2 id="edit-title">Новое блюдо</h2><button class="close-button" type="button" data-close aria-label="Закрыть">×</button></div>
+      <form id="edit-form" class="form">
+        <label>Название<input name="name" maxlength="120" required></label>
+        <label>Описание<textarea name="description" rows="3" maxlength="1000" required></textarea></label>
+        <label>Категория<select name="category" aria-label="Категория" required></select></label>
+        <label>Цена в тенге<input name="price" inputmode="decimal" maxlength="11" placeholder="2400" required></label>
+        <label class="checkbox-field"><input name="available" type="checkbox" checked> Показывать в меню</label>
+        <p id="edit-message" class="form-message" aria-live="polite" hidden></p>
+        <button class="button button-primary" type="submit">Сохранить блюдо</button>
+      </form>
+    </div>
+  </dialog>
+  <p id="toast" class="toast" role="status" hidden></p>
+</body>
+</html>

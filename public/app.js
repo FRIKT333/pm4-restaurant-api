@@ -72,6 +72,14 @@ function action(label, className, handler, ariaLabel = '') {
   return node;
 }
 
+function iconAction(icon, label, handler) {
+  const node = action('', 'icon-button', handler, label);
+  const glyph = el('span', `glyph glyph-${icon}`);
+  glyph.setAttribute('aria-hidden', 'true');
+  node.append(glyph);
+  return node;
+}
+
 function message(id, value = '', kind = 'error') {
   const node = get(id);
   node.textContent = value;
@@ -344,8 +352,8 @@ function cartRow(id, quantity, dish) {
   info.append(el('h3', '', label), el('p', 'cart-meta',
     dish?.isAvailable ? money(cents(dish.price) * BigInt(quantity)) : 'Сейчас недоступно'));
   const actions = el('div', 'cart-quantity');
-  const less = action('−', 'icon-button', () => changeQuantity(id, -1), `Уменьшить количество: ${label}`);
-  const more = action('+', 'icon-button', () => changeQuantity(id, 1), `Увеличить количество: ${label}`);
+  const less = iconAction('minus', `Уменьшить количество: ${label}`, () => changeQuantity(id, -1));
+  const more = iconAction('plus', `Увеличить количество: ${label}`, () => changeQuantity(id, 1));
   less.disabled = placingOrder;
   more.disabled = placingOrder || !dish?.isAvailable;
   actions.append(less, el('span', '', quantity), more);

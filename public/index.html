@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171514">
+  <meta name="theme-color" content="#f6f0e6">
   <meta name="description" content="Меню ресторана «Соль и огонь». Выберите блюда и оформите заказ на столик.">
   <title>Соль и огонь — ресторан</title>
   <link rel="stylesheet" href="/style.css">
@@ -14,7 +14,7 @@
   <header class="site-header">
     <div class="shell header-row">
       <a class="brand" href="#top" aria-label="Соль и огонь, начало страницы">
-        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-mark" aria-hidden="true">✳</span>
         <span>Соль <i>и</i> огонь</span>
       </a>
       <nav class="site-nav" aria-label="Навигация">
@@ -34,23 +34,17 @@
 
   <main>
     <section class="hero" aria-labelledby="hero-title">
-      <div class="shell hero-inner">
-        <div class="hero-copy">
-          <p class="eyebrow"><span aria-hidden="true"></span> Кухня на открытом огне</p>
-          <h1 id="hero-title">Соль <em>и</em><br>огонь.</h1>
-          <p class="hero-intro">Блюда с гриля, десерты и напитки. Выберите, что хочется, и закажите прямо к своему столику.</p>
-          <a class="button button-primary hero-button" href="#menu">Смотреть меню <span aria-hidden="true">↘</span></a>
-        </div>
+      <div class="hero-copy">
+        <p class="eyebrow">Гриль-ресторан</p>
+        <h1 id="hero-title">Соль <em>и</em><br>огонь</h1>
+        <p class="hero-intro">Блюда на открытом огне, десерты и напитки с заказом прямо к вашему столику.</p>
+        <a class="button hero-button" href="#menu">Смотреть меню <span aria-hidden="true">↘</span></a>
       </div>
+      <div class="hero-photo" aria-hidden="true"></div>
     </section>
 
     <section id="menu" class="shell menu" aria-labelledby="menu-title">
-      <div class="menu-heading">
-        <div>
-          <p class="eyebrow">Заказ к столику</p>
-          <h2 id="menu-title">Меню ресторана</h2>
-        </div>
-      </div>
+      <div class="menu-heading"><h2 id="menu-title">Меню</h2><p id="menu-count" class="menu-count" aria-live="polite"></p></div>
       <div class="menu-tools">
         <div id="category-filters" class="filters" aria-label="Категории меню"></div>
         <label class="search"><input id="menu-search" type="search" placeholder="Найти блюдо" aria-label="Поиск по меню"></label>
@@ -58,38 +52,43 @@
       <p id="menu-message" class="empty-state" role="status">Загружаем меню…</p>
       <div id="dish-grid" class="dish-grid"></div>
     </section>
-  </main>
 
-  <footer class="site-footer" id="how-to-order">
-    <div class="shell footer-row">
-      <a class="brand footer-brand" href="#top" aria-label="Соль и огонь, начало страницы">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>Соль <i>и</i> огонь</span>
-      </a>
-      <section class="footer-guide" aria-labelledby="footer-title">
-        <h2 id="footer-title">Как заказать к столику</h2>
+    <section id="how-to-order" class="ordering" aria-labelledby="ordering-title">
+      <div class="ordering-photo" aria-hidden="true"></div>
+      <div class="ordering-content">
+        <h2 id="ordering-title">Как заказать<br>к столику</h2>
         <ol>
           <li>Войдите или создайте аккаунт.</li>
-          <li>Добавьте блюда и выберите столик при оформлении.</li>
+          <li>Выберите блюда и номер своего столика.</li>
           <li>Следите за статусом в разделе «Мои заказы».</li>
         </ol>
-      </section>
+        <a class="button button-primary" href="#menu">Перейти к меню <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-row">
+      <a class="brand footer-brand" href="#top" aria-label="Соль и огонь, начало страницы">
+        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span>Соль <i>и</i> огонь</span>
+      </a>
       <nav class="footer-actions" aria-label="Навигация в подвале">
-        <a class="button button-outline" href="#menu">Открыть меню <span aria-hidden="true">↗</span></a>
-        <a class="back-to-top" href="#top">Наверх <span aria-hidden="true">↑</span></a>
+        <a href="#menu">Меню</a>
+        <a href="#how-to-order">Заказ к столику</a>
+        <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
       </nav>
     </div>
   </footer>
 
   <template id="dish-template">
     <article class="dish-card">
-      <div class="dish-image" aria-hidden="true"></div>
+      <div class="dish-image dish-thumbnail" aria-hidden="true"></div>
       <div class="dish-content">
-        <p class="dish-category"></p>
-        <h3><button class="dish-name" type="button"></button></h3>
+        <h4><button class="dish-name" type="button"></button></h4>
         <p class="dish-description"></p>
-        <div class="dish-bottom"><strong class="dish-price"></strong><button class="icon-button add-dish" type="button">+</button></div>
       </div>
+      <div class="dish-bottom"><strong class="dish-price"></strong><button class="icon-button add-dish" type="button">+</button></div>
     </article>
   </template>
 

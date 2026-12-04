@@ -5,6 +5,7 @@ const get = (id) => document.getElementById(id);
 const accountKey = 'salt-fire.account';
 const cartKey = 'salt-fire.cart';
 const integerFormat = new Intl.NumberFormat('ru-KZ');
+const pluralRules = new Intl.PluralRules('ru');
 const dateFormat = new Intl.DateTimeFormat('ru-KZ', { dateStyle: 'short', timeStyle: 'short' });
 const statuses = { NEW: 'Новый', PREPARING: 'Готовится', COMPLETED: 'Завершён', CANCELLED: 'Отменён' };
 const transitions = {
@@ -180,12 +181,21 @@ function renderMenu() {
   const query = get('menu-search').value.trim().toLowerCase();
   const found = visible.filter((dish) => (category === null || dish.categoryId === category) &&
     `${dish.name} ${dish.description}`.toLowerCase().includes(query));
+  const count = get('menu-count');
+  const word = { one: 'блюдо', few: 'блюда', many: 'блюд' }[pluralRules.select(found.length)] ?? 'блюд';
+  count.textContent = `${found.length} ${word}`;
   message('menu-message', found.length ? '' : visible.length ? 'По этим условиям ничего не найдено.' : 'Меню пока пустое.');
+
+  const groups = new Map();
+  for (const dish of found) {
+    if (!groups.has(dish.categoryId)) groups.set(dish.categoryId, []);
+    groups.get(dish.categoryId).push(dish);
+  }
+
   const template = get('dish-template');
-  get('dish-grid').replaceChildren(...found.map((dish) => {
+  const renderDish = (dish) => {
     const card = template.content.cloneNode(true);
     card.querySelector('.dish-image').classList.add(photoClass(dish));
-    card.querySelector('.dish-category').textContent = dish.category?.name ?? '';
     const name = card.querySelector('.dish-name');
     name.textContent = dish.name;
     name.addEventListener('click', () => openDish(dish.id));
@@ -195,6 +205,16 @@ function renderMenu() {
     add.setAttribute('aria-label', `Добавить в корзину: ${dish.name}`);
     add.addEventListener('click', () => addDish(dish));
     return card;
+  };
+  const grid = get('dish-grid');
+  grid.classList.toggle('single-group', groups.size === 1);
+  grid.replaceChildren(...[...groups.values()].map((items) => {
+    const group = el('section', 'menu-group');
+    const title = el('h3', 'menu-group-title', items[0].category?.name ?? 'Блюда');
+    const list = el('div', 'menu-items');
+    list.append(...items.map(renderDish));
+    group.append(title, list);
+    return group;
   }));
 }
 

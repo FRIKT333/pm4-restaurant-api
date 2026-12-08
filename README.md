@@ -8,6 +8,7 @@ API хранит блюда, категории и столики. Гость с
 
 - [Отчёт в Word](docs/PM4_Tema_10_Kursovaya_Kravchenko.docx)
 - [Отчёт в PDF](docs/PM4_Tema_10_Kursovaya_Kravchenko.pdf)
+- [Презентация к защите в PowerPoint](docs/PM4_Tema_10_Zashchita_Sol_i_Ogon.pptx)
 
 ## Запуск
 
